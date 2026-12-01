@@ -72,9 +72,11 @@ public class InventarioServices {
             try {
                 MovimientoInventario mov = new MovimientoInventario();
                 mov.setIdMovimiento(((Number) fila.get("id_movimiento")).intValue());
+                mov.setIdDocumento(((Number) fila.getOrDefault("id_documento", 0)).intValue());
 
                 // Producto
                 Producto prod = new Producto();
+                prod.setIdProducto(((Number) fila.getOrDefault("id_producto", 0)).intValue());
                 prod.setNombre((String) fila.getOrDefault("producto", "Desconocido"));
                 mov.setProducto(prod);
 
@@ -87,6 +89,10 @@ public class InventarioServices {
                 Object precioObj = fila.get("precio_unitario");
                 if (precioObj != null) {
                     mov.setPrecioUnitario(((Number) precioObj).doubleValue());
+                }
+                Object subtotalObj = fila.get("subtotal_linea");
+                if (subtotalObj != null) {
+                    mov.setSubtotalLinea(((Number) subtotalObj).doubleValue());
                 }
 
                 // Fecha

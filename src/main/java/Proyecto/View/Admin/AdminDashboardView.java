@@ -341,7 +341,7 @@ public class AdminDashboardView {
     private void cargarEmpleados(ObservableList<String[]> data) {
         data.clear();
         String sql = "SELECT p.id_persona, p.nombres, p.apellidos, p.email, " +
-                "c.nombre AS cargo, p.activo, p.telefono" +
+                "c.nombre AS cargo, p.activo, p.telefono " +
                 "FROM persona p " +
                 "JOIN empleado e ON p.id_persona = e.id_persona " +
                 "JOIN cargo    c ON e.id_cargo   = c.id_cargo " +

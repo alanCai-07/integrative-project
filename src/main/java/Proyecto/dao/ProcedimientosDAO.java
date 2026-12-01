@@ -201,7 +201,8 @@ public class ProcedimientosDAO {
 
     public List<Map<String, Object>> reporteMovimientos(Integer idProducto,
                                                         String fechaDesde, String fechaHasta) {
-        String sql = "SELECT m.id_movimiento, m.fecha_movimiento, td.descripcion AS tipo_documento, "
+        String sql = "SELECT m.id_movimiento, m.id_documento, m.id_producto, m.fecha_movimiento, "
+                + "td.descripcion AS tipo_documento, "
                 + "td.efecto_en_inventario, d.numero_doc_externo, p.nombre AS producto, "
                 + "m.cantidad, m.precio_unitario, m.subtotal_linea, "
                 + "COALESCE(CONCAT(pe.nombres, ' ', pe.apellidos), 'Ajuste interno') AS persona_doc, "
@@ -233,6 +234,8 @@ public class ProcedimientosDAO {
                 while (rs.next()) {
                     Map<String, Object> fila = new HashMap<>();
                     fila.put("id_movimiento", rs.getInt("id_movimiento"));
+                    fila.put("id_documento", rs.getInt("id_documento"));
+                    fila.put("id_producto", rs.getInt("id_producto"));
                     fila.put("fecha_movimiento", rs.getTimestamp("fecha_movimiento"));
                     fila.put("tipo_documento", rs.getString("tipo_documento"));
                     fila.put("efecto_en_inventario", rs.getInt("efecto_en_inventario"));
@@ -247,7 +250,7 @@ public class ProcedimientosDAO {
                 }
             }
         } catch (SQLException | IllegalStateException e) {
-            System.err.println("Error al obtener reporte de movimientos: " + e.getMessage());
+            throw new IllegalStateException("Error al obtener el reporte de movimientos: " + e.getMessage(), e);
         }
         return lista;
     }
