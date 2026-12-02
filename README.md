@@ -140,3 +140,4 @@ configurado en `pom.xml`.
 ## Autoría
 
 Proyecto Integrador - Programación II.
+Allan Caicedo
