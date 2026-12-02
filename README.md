@@ -1,54 +1,81 @@
-# Proyecto Integrador - Programacion II
+# TechZone - Sistema de gestión de ventas e inventario
 
-## Descripcion
+Aplicación de escritorio para administrar el catálogo, las ventas, las compras y
+el inventario de TechZone. Está desarrollada en Java con JavaFX y PostgreSQL.
 
-Sistema de gestion de ventas e inventario **TechZone** que se ejecuta en Java 25
-(LTS) y compila para Java 21, con JavaFX. La aplicacion utiliza una arquitectura
-por capas:
+## Funcionalidades
 
-**View -> Controller -> Services -> DAO -> PostgreSQL en Neon**
+- Inicio de sesión y acceso a módulos según el rol del usuario.
+- Gestión y consulta del catálogo de productos, categorías y clientes.
+- Punto de venta con selección de cliente, productos, cantidades y método de
+  pago; calcula subtotal, IVA y total.
+- Cotizaciones con búsqueda de clientes y productos, descuento, observaciones
+  y generación de documento PDF.
+- Registro e historial de ventas y compras.
+- Control de inventario mediante movimientos de entrada, salida y ajustes.
+- Consulta de movimientos y reportes de inventario, ventas, rotación y
+  rentabilidad.
+- Alertas de stock bajo y cálculo de reposición sugerida a partir de las ventas
+  recientes.
+- Presentación de montos en pesos con separador de miles.
 
-## Diagrama Entidad-Relacion
+Los comprobantes generados por el sistema son de uso interno; no constituyen
+facturación electrónica ante la DIAN.
 
-![MER](MER.png)
+## Tecnologías
 
-## Estructura principal
+- Java 21 (versión objetivo de compilación configurada en Maven).
+- JavaFX 23.0.2.
+- Maven.
+- PostgreSQL y controlador JDBC 42.7.4.
+- HikariCP 5.1.0 para el pool de conexiones.
+- JUnit Jupiter 5.10.2 para pruebas.
+- Apache PDFBox 2.0.30 para documentos PDF.
+- jBCrypt para el manejo de contraseñas.
+
+## Arquitectura
+
+La aplicación organiza sus responsabilidades en capas:
+
+```text
+View -> Controller -> Services -> DAO -> PostgreSQL
+```
+
+## Estructura del proyecto
 
 ```text
 proyecto-integrador-pii/
-├── src/main/java/Proyecto/
-│   ├── Model/          Entidades del dominio
-│   ├── dao/            Acceso a datos y consultas PostgreSQL
-│   ├── services/       Logica de negocio
-│   ├── Controller/     Controladores MVC
-│   ├── View/           Interfaz grafica JavaFX
-│   ├── util/
-│   │   ├── conexionBD.java  Pool HikariCP para Neon
-│   │   └── conexionApp.java
-│   └── MainGUI.java    Punto de entrada
-├── src/main/resources/ Logo de la aplicacion
-├── Techzone.sql        Esquema y datos iniciales PostgreSQL
-├── MER.png             Diagrama entidad-relacion
-├── config.properties   Configuracion local de la base de datos
-└── pom.xml             Dependencias y configuracion Maven
+├── src/
+│   ├── main/
+│   │   ├── java/Proyecto/
+│   │   │   ├── Model/       Modelos del dominio
+│   │   │   ├── Controller/  Controladores
+│   │   │   ├── services/    Lógica de negocio
+│   │   │   ├── dao/         Consultas y acceso a PostgreSQL
+│   │   │   ├── View/        Interfaz JavaFX
+│   │   │   ├── util/        Conexión y utilidades
+│   │   │   └── MainGUI.java Punto de entrada
+│   │   └── resources/       Recursos de la aplicación
+│   └── test/                Pruebas automatizadas
+├── assets/                  Imágenes y recursos locales
+├── Techzone.sql             Esquema y datos iniciales de PostgreSQL
+├── MER.png                  Diagrama entidad-relación
+├── config.properties        Configuración local (no versionar)
+└── pom.xml                  Dependencias y tareas Maven
 ```
 
-## Tecnologias
+## Requisitos previos
 
-- Java 25 (LTS) para ejecutar; Java 21 o superior para compilar
-- JavaFX 23.0.2
-- Maven
-- PostgreSQL en Neon
-- PostgreSQL JDBC 42.7.4
-- HikariCP 5.1.0 para el pool de conexiones
-- JUnit Jupiter 5.10.2
+- JDK 21 o superior.
+- Maven 3.9 o superior.
+- Una base de datos PostgreSQL accesible desde la aplicación (por ejemplo,
+  Neon).
+- Credenciales de conexión configuradas en `config.properties`.
 
-## Configuracion de PostgreSQL en Neon
+## Configuración de la base de datos
 
-La aplicacion lee `config.properties` desde la raiz del proyecto. Este archivo
-contiene credenciales y no debe publicarse ni compartirse.
-
-Usa esta estructura, reemplazando los valores de ejemplo:
+La aplicación carga `config.properties` desde el directorio de trabajo. Crea el
+archivo en la raíz del proyecto usando valores de tu propia instancia:
 
 ```properties
 db.motor=postgresql
@@ -57,58 +84,26 @@ db.puerto=5432
 db.nombre=neondb
 db.usuario=tu_usuario
 db.contrasena=tu_contrasena
-db.schema=Techzone
+db.schema=techzone
 db.ssl=true
 db.timeout_conexion=30
 db.conexiones_max=10
 db.conexiones_min=1
 ```
 
-La configuracion actual:
+También se admite una URL JDBC completa mediante la propiedad `db.url`. No
+incluyas credenciales reales en el repositorio ni las compartas públicamente.
+El archivo `config.properties` está excluido por `.gitignore`.
 
-- Usa PostgreSQL con SSL (`sslmode=require`).
-- Trabaja con el esquema `"Techzone"` y `public` en el `search_path`.
-- Usa el endpoint `-pooler` de Neon.
-- Reutiliza conexiones mediante HikariCP para evitar una conexion fisica por
-  cada consulta.
-- Precalienta el pool en segundo plano al iniciar JavaFX, sin bloquear la
-  ventana de login.
-
-Los DAO esperan las tablas dentro del esquema `"Techzone"`. No se debe cambiar
-`db.schema` a `public`.
-
-## Base de datos
-
-`Techzone.sql` es el script PostgreSQL compatible con la aplicacion. Incluye:
-
-- `persona`, `cliente`, `empleado` y `proveedor`.
-- `producto`, incluyendo la columna `imagen_url`.
-- `categoria`, `carrito` e `item_carrito`.
-- `documento` y `movimiento_inventario`.
-- `tipo_documento`, `metodo_pago` y `cargo`.
-- La vista `vista_persona_cliente`.
-- Datos iniciales y usuarios de prueba.
-
-Ejecuta el script conectado a la base de datos `neondb`. Si se utiliza una
-version del script que elimina el esquema antes de crearlo, la operacion es
-destructiva y borra los datos actuales. Usalo solo cuando quieras reconstruir
-la base de datos desde cero.
-
-## Requisitos
-
-- Java 25 (LTS) para ejecutar la aplicacion.
-- JDK 21 o superior para compilarla.
-- Maven 3.9 o superior.
-- Una base de datos PostgreSQL en Neon.
-- Un archivo `config.properties` configurado con las credenciales reales.
+El script `Techzone.sql` crea el esquema en minúsculas `techzone` y sus tablas,
+índices, triggers y datos iniciales. **Advertencia:** el script elimina y vuelve
+a crear el esquema, por lo que ejecutar el script sobre una base existente puede
+borrar todos sus datos. Úsalo solo en una base nueva o después de hacer una
+copia de seguridad.
 
 ## Compilar, probar y ejecutar
 
-Maven selecciona automáticamente los binarios nativos de JavaFX según el
-sistema operativo: `win` en Windows y `linux` en Linux. No cambies el
-classifier manualmente.
-
-Desde la raiz del proyecto:
+Desde la raíz del repositorio:
 
 ```powershell
 # Compilar
@@ -117,42 +112,31 @@ mvn clean compile
 # Ejecutar las pruebas
 mvn test
 
-# Ejecutar la aplicacion JavaFX desde Maven
+# Iniciar la aplicación JavaFX
 mvn javafx:run
+
+# Crear el JAR
+mvn package
 ```
 
-En VS Code también puedes usar la configuración **Ejecutar TechZone** o el
-botón **Run Java** junto a `main` en
-[MainGUI.java](src/main/java/Proyecto/MainGUI.java). La extensión Java tomará
-las dependencias del proyecto Maven y usará el classifier correspondiente al
-sistema operativo.
+JavaFX selecciona el clasificador nativo según el perfil del sistema operativo
+configurado en `pom.xml`.
 
-## Usuarios de prueba
+## Solución de problemas
 
-Las contrasenas se almacenan como hashes SHA-256 en PostgreSQL:
+- **No se encuentra `config.properties`:** créalo en el directorio desde el que
+  se ejecuta Maven y comprueba que contiene las propiedades requeridas.
+- **Error de conexión:** verifica el host, puerto, base de datos, usuario,
+  contraseña y que PostgreSQL permita conexiones desde tu red.
+- **No se encuentran las tablas:** confirma que `Techzone.sql` se ejecutó en la
+  base de datos configurada y que `db.schema=techzone`.
+- **La primera conexión tarda:** Neon puede tardar en reactivar una instancia
+  inactiva; las conexiones posteriores usan el pool HikariCP.
 
-| Rol | Email | Contrasena |
-|---|---|---|
-| Administrador | admin@techzone.co | admin123 |
-| Comprador | osoto@techzone.co | comprador123 |
-| Vendedor | lbustamante@techzone.co | vendedor123 |
-| Cajero | cmartinez@techzone.co | techzone |
-| Bodeguero | jgaviria@techzone.co | bodeguero123 |
-| Cliente | laura@gmail.com | laura123 |
-| Cliente | pedro@gmail.com | pedro123 |
+## Diagrama entidad-relación
 
-## Solucion de problemas
+![Diagrama entidad-relación de TechZone](MER.png)
 
-- **La conexion tarda varios segundos:** Neon puede suspender temporalmente
-  una instancia sin actividad. El pool se precalienta al iniciar y reutiliza
-  las conexiones posteriores.
-- **No se encuentran tablas:** verifica `db.schema=Techzone` y que
-  `Techzone.sql` se haya ejecutado en la base de datos correcta.
-- **Error de credenciales:** revisa `db.usuario` y `db.contrasena` en
-  `config.properties`. No uses las credenciales de ejemplo.
-- **Motor de base de datos:** el codigo actual esta configurado para
-  PostgreSQL en Neon; no debe conectarse directamente a MySQL.
+## Autoría
 
-## Autor
-
-Alan Caicedo
+Proyecto Integrador - Programación II.
