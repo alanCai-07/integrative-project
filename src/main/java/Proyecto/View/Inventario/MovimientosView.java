@@ -162,7 +162,8 @@ public class MovimientosView {
                 }
                 setText(v);
                 boolean esEntrada = v.toLowerCase().contains("compra") ||
-                        v.toLowerCase().contains("devolucion del cliente") ||
+                        v.toLowerCase().contains("devolución de cliente") ||
+                        v.toLowerCase().contains("devolucion de cliente") ||
                         v.toLowerCase().contains("entrada");
                 setStyle("-fx-text-fill:" + (esEntrada ? COLOR_ENTRADA : COLOR_SALIDA) +
                         ";-fx-font-weight:bold;");
@@ -313,10 +314,8 @@ public class MovimientosView {
                         ? m.getFechaMovimiento().format(FMT_FECHA)
                         : "-";
 
-                Object subtotalObj = cant * m.getPrecioUnitario();
-                double subtotal = (subtotalObj instanceof Number)
-                        ? ((Number) subtotalObj).doubleValue()
-                        : 0.0;
+                double subtotal = Math.abs(m.getSubtotalLinea());
+                String persona = "-";
 
                 movimientos.add(new FilaMovimiento(
                         m.getIdMovimiento(),
@@ -325,7 +324,7 @@ public class MovimientosView {
                         cant,
                         m.getPrecioUnitario(),
                         subtotal,
-                        "",
+                        persona,
                         fechaStr));
 
                 if (cant > 0)
@@ -335,6 +334,7 @@ public class MovimientosView {
             }
         } catch (Exception ex) {
             System.err.println("MovimientosView.cargarDatos: " + ex.getMessage());
+            mostrarError("No se pudieron cargar los movimientos de inventario: " + ex.getMessage());
         }
 
         // Alertas stock bajo
@@ -722,9 +722,6 @@ public class MovimientosView {
                 String nroFact = txtNroFactura.getText().trim();
 
                 StringBuilder json = new StringBuilder("[");
-                List<int[]> datosParaTicket = new java.util.ArrayList<>();
-                List<double[]> preciosParaTicket = new java.util.ArrayList<>();
-
                 for (int i = 0; i < filasConDatos.size(); i++) {
                     FilaProductoCompra fila = filasConDatos.get(i);
                     int id = fila.getId();
@@ -733,9 +730,8 @@ public class MovimientosView {
 
                     if (i > 0)
                         json.append(",");
-                    json.append(String.format("{\"id\":%d,\"qty\":%d,\"precio\":%.0f}", id, qty, precio));
-                    datosParaTicket.add(new int[] { id, qty });
-                    preciosParaTicket.add(new double[] { precio });
+                    json.append(String.format(java.util.Locale.US,
+        "{\"id\":%d,\"qty\":%d,\"precio\":%.2f}", id, qty, precio));
                 }
                 json.append("]");
 

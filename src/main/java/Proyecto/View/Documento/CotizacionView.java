@@ -16,6 +16,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -136,6 +137,7 @@ public class CotizacionView {
         listProductos.getStyleClass().add("quote-list");
         listProductos.setPrefHeight(170);
         listProductos.setMinHeight(140);
+        listProductos.setFixedCellSize(62);
         listProductos.getSelectionModel().selectedIndexProperty().addListener(
                 (obs, anterior, actual) -> mostrarDetalleProducto(actual.intValue()));
         listProductos.setCellFactory(list -> new ListCell<>() {
@@ -147,11 +149,30 @@ public class CotizacionView {
                     setGraphic(null);
                     return;
                 }
-                setText(texto);
                 int index = getIndex();
-                setGraphic(index >= 0 && index < productosFiltradosLista.size()
-                        ? ProductoImageHelper.crearVista(productosFiltradosLista.get(index).getImagenUrl(), 42, 42)
-                        : null);
+                if (index < 0 || index >= productosFiltradosLista.size()) {
+                    setText(texto);
+                    setGraphic(null);
+                    return;
+                }
+                Producto p = productosFiltradosLista.get(index);
+                setText(null);
+                ImageView imagen = ProductoImageHelper.crearVista(p.getImagenUrl(), 46, 46);
+                Label nombre = new Label(p.getNombre());
+                nombre.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+                nombre.setWrapText(true);
+                Label meta = new Label(String.format("ID %d  |  $%,.2f  |  Stock: %d",
+                        p.getIdProducto(), p.getPrecioVenta(), p.getCantidad()));
+                meta.setFont(Font.font("Arial", 11));
+                meta.setTextFill(Color.web("#60758A"));
+                VBox informacion = new VBox(2, nombre, meta);
+                HBox.setHgrow(informacion, Priority.ALWAYS);
+                Region marcadorImagen = new Region();
+                marcadorImagen.setPrefSize(46, 46);
+                Node elementoImagen = imagen != null ? imagen : marcadorImagen;
+                HBox fila = new HBox(8, elementoImagen, informacion);
+                fila.setAlignment(Pos.CENTER_LEFT);
+                setGraphic(fila);
             }
         });
 

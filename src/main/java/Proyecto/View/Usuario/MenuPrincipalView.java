@@ -15,6 +15,7 @@ import Proyecto.services.*;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -23,9 +24,21 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.List;
 
 public class MenuPrincipalView {
+
+    private static final DecimalFormat FORMATO_PESOS;
+
+    static {
+        DecimalFormatSymbols simbolos = new DecimalFormatSymbols();
+        simbolos.setGroupingSeparator('.');
+        simbolos.setDecimalSeparator(',');
+        FORMATO_PESOS = new DecimalFormat("$#,##0", simbolos);
+        FORMATO_PESOS.setMaximumFractionDigits(0);
+    }
 
     private final Cliente cliente;
     private final String rol;
@@ -77,6 +90,7 @@ public class MenuPrincipalView {
         stage.setHeight(780);
         stage.setMinWidth(900);
         stage.setMinHeight(600);
+        stage.setMaximized(true);
 
         mainLayout = new BorderPane();
         mainLayout.getStyleClass().add("app-shell");
@@ -266,6 +280,18 @@ public class MenuPrincipalView {
         }
     }
 
+    private void mostrarEnPanel(Node view) {
+        ScrollPane scroll = new ScrollPane(view);
+        scroll.setFitToWidth(true);
+        scroll.setFitToHeight(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scroll.setPannable(true);
+        scroll.setStyle("-fx-background-color: transparent;");
+        contentPanel.getChildren().add(scroll);
+        StackPane.setAlignment(scroll, Pos.TOP_LEFT);
+    }
+
     private void mostrarDashboardAdmin() {
         if (esCliente()) {
             mostrarProductos();
@@ -315,7 +341,7 @@ public class MenuPrincipalView {
         progressBox.getChildren().addAll(lblProg, pb, lblPct);
 
         dashboard.getChildren().addAll(lblBienvenida, kpiRow, chartBox, progressBox);
-        contentPanel.getChildren().add(dashboard);
+        mostrarEnPanel(dashboard);
 
         cargarKpisAdmin();
     }
@@ -351,7 +377,7 @@ public class MenuPrincipalView {
             }
             double monto = ventas.stream().mapToDouble(v -> v.getTotal()).sum();
             if (lblDashMonto != null) {
-                lblDashMonto.setText(String.format("$%.0f", monto));
+                lblDashMonto.setText(FORMATO_PESOS.format(monto));
             }
         } catch (Exception e) {
             if (lblDashVentas != null) {
@@ -366,7 +392,7 @@ public class MenuPrincipalView {
     private void mostrarProductos() {
         try {
             ProductoView view = new ProductoView(cliente);
-            contentPanel.getChildren().add(view.getRoot());
+            mostrarEnPanel(view.getRoot());
         } catch (Exception e) {
             contentPanel.getChildren().add(placeholder("Catalogo de Productos", "Sin conexion a la base de datos."));
         }
@@ -390,7 +416,7 @@ public class MenuPrincipalView {
         }
         try {
             CarritoView view = new CarritoView(cliente);
-            contentPanel.getChildren().add(view.getRoot());
+            mostrarEnPanel(view.getRoot());
         } catch (Exception e) {
             contentPanel.getChildren().add(placeholder("Mi Carrito", "Sin conexion a la base de datos."));
         }
@@ -403,7 +429,7 @@ public class MenuPrincipalView {
         }
         try {
             RegistroCompraView view = new RegistroCompraView(cliente);
-            contentPanel.getChildren().add(view.getRoot());
+            mostrarEnPanel(view.getRoot());
         } catch (Exception e) {
             contentPanel.getChildren().add(placeholder("Mis Compras", "Sin conexion a la base de datos."));
         }
@@ -416,7 +442,7 @@ public class MenuPrincipalView {
         }
         try {
             PerfilView view = new PerfilView(cliente);
-            contentPanel.getChildren().add(view.getRoot());
+            mostrarEnPanel(view.getRoot());
         } catch (Exception e) {
             contentPanel.getChildren().add(placeholder("Mi Perfil", "Error al cargar el perfil."));
         }
@@ -425,7 +451,7 @@ public class MenuPrincipalView {
     private void mostrarCotizaciones() {
         try {
             CotizacionView view = new CotizacionView();
-            contentPanel.getChildren().add(view.getRoot());
+            mostrarEnPanel(view.getRoot());
         } catch (Exception e) {
             contentPanel.getChildren().add(placeholder("Cotizaciones", "Sin conexion a la base de datos."));
         }
@@ -435,7 +461,7 @@ public class MenuPrincipalView {
         try {
             int idEmpleado = (cliente != null) ? cliente.getId() : 0;
             VentasPosView view = new VentasPosView(idEmpleado);
-            contentPanel.getChildren().add(view.getRoot());
+            mostrarEnPanel(view.getRoot());
         } catch (Exception e) {
             contentPanel.getChildren().add(placeholder("Punto de Venta", "Sin conexion a la base de datos."));
         }
@@ -444,7 +470,7 @@ public class MenuPrincipalView {
     private void mostrarRegistroVentas() {
         try {
             RegistroVentasView view = new RegistroVentasView();
-            contentPanel.getChildren().add(view.getRoot());
+            mostrarEnPanel(view.getRoot());
         } catch (Exception e) {
             contentPanel.getChildren().add(placeholder("Registro Ventas", "Sin conexion a la base de datos."));
         }
@@ -453,7 +479,7 @@ public class MenuPrincipalView {
     private void mostrarInventario() {
         try {
             MovimientosView view = new MovimientosView();
-            contentPanel.getChildren().add(view.getRoot());
+            mostrarEnPanel(view.getRoot());
         } catch (Exception e) {
             contentPanel.getChildren().add(placeholder("Inventario", "Sin conexion a la base de datos."));
         }
@@ -462,7 +488,7 @@ public class MenuPrincipalView {
     private void mostrarBodegaProductos() {
         try {
             BodegaProductoView view = new BodegaProductoView();
-            contentPanel.getChildren().add(view.getRoot());
+            mostrarEnPanel(view.getRoot());
         } catch (Exception e) {
             contentPanel.getChildren().add(placeholder("Gestion de Productos", "Sin conexion a la base de datos."));
         }
@@ -471,7 +497,7 @@ public class MenuPrincipalView {
     private void mostrarAdminPanel() {
         try {
             AdminDashboardView view = new AdminDashboardView(cliente);
-            contentPanel.getChildren().add(view.getRoot());
+            mostrarEnPanel(view.getRoot());
         } catch (Exception e) {
             contentPanel.getChildren().add(placeholder("Panel Admin", "Error al cargar el panel."));
         }
