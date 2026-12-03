@@ -24,9 +24,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public class ProductoFormView {
+
+    private static final Pattern FORMATO_PRECIO = Pattern.compile("\\d*(?:,\\d{0,2})?");
 
     private TextField txtNombre;
     private TextArea txtDescripcion;
@@ -131,11 +135,13 @@ public class ProductoFormView {
 
         // Precio Compra
         txtPrecioCompra = campoTexto();
+        configurarCampoPrecio(txtPrecioCompra);
         grid.add(etiqueta("Precio de Compra:"), 0, fila);
         grid.add(txtPrecioCompra, 1, fila++);
 
         // Precio Venta
         txtPrecioVenta = campoTexto();
+        configurarCampoPrecio(txtPrecioVenta);
         grid.add(etiqueta("Precio de Venta:"), 0, fila);
         grid.add(txtPrecioVenta, 1, fila++);
 
@@ -192,8 +198,8 @@ public class ProductoFormView {
 
         txtNombre.setText(p.getNombre());
         txtDescripcion.setText(p.getDescripcion());
-        txtPrecioCompra.setText(String.valueOf(p.getPrecioCompra()));
-        txtPrecioVenta.setText(String.valueOf(p.getPrecioVenta()));
+        txtPrecioCompra.setText(String.format(Locale.ROOT, "%.2f", p.getPrecioCompra()).replace('.', ','));
+        txtPrecioVenta.setText(String.format(Locale.ROOT, "%.2f", p.getPrecioVenta()).replace('.', ','));
         txtStock.setText(String.valueOf(p.getCantidad()));
         txtImagen.setText(p.getImagenUrl());
 
@@ -213,8 +219,8 @@ public class ProductoFormView {
         String nombre = txtNombre.getText().trim();
         String descripcion = txtDescripcion.getText().trim();
         Categoria categoria = cbCategoria.getSelectionModel().getSelectedItem();
-        double precioCompra = Double.parseDouble(txtPrecioCompra.getText().trim());
-        double precioVenta = Double.parseDouble(txtPrecioVenta.getText().trim());
+        double precioCompra = leerPrecio(txtPrecioCompra);
+        double precioVenta = leerPrecio(txtPrecioVenta);
         int stock = Integer.parseInt(txtStock.getText().trim());
 
         boolean ok = editando
@@ -267,17 +273,17 @@ public class ProductoFormView {
             return err("El nombre del producto es requerido", txtNombre);
         }
         try {
-            double pc = Double.parseDouble(txtPrecioCompra.getText().trim());
+            double pc = leerPrecio(txtPrecioCompra);
             if (pc <= 0)
                 return err("El precio de compra debe ser mayor a 0", txtPrecioCompra);
         } catch (NumberFormatException e) {
             return err("Ingrese un precio de compra válido", txtPrecioCompra);
         }
         try {
-            double pv = Double.parseDouble(txtPrecioVenta.getText().trim());
+            double pv = leerPrecio(txtPrecioVenta);
             if (pv <= 0)
                 return err("El precio de venta debe ser mayor a 0", txtPrecioVenta);
-            double pc = Double.parseDouble(txtPrecioCompra.getText().trim());
+            double pc = leerPrecio(txtPrecioCompra);
             if (pv < pc)
                 return err("El precio de venta no puede ser menor al de compra", txtPrecioVenta);
         } catch (NumberFormatException e) {
@@ -313,6 +319,59 @@ public class ProductoFormView {
         tf.setStyle(
                 "-fx-border-color: #B4B4B4; -fx-border-width: 1; -fx-padding: 8;");
         return tf;
+    }
+
+    private void configurarCampoPrecio(TextField campo) {
+        campo.setPromptText("Ej. 350.000,50");
+        campo.setTextFormatter(new TextFormatter<String>(change -> {
+            if (!change.isContentChange()) {
+                return change;
+            }
+
+            String textoVisible = change.getControlNewText();
+            int posicionCursor = Math.max(0, Math.min(change.getCaretPosition(), textoVisible.length()));
+            int caracteresAntesCursor = textoVisible.substring(0, posicionCursor).replace(".", "").length();
+            String valorSinAgrupadores = textoVisible.replace(".", "");
+            if (!FORMATO_PRECIO.matcher(valorSinAgrupadores).matches()) {
+                return null;
+            }
+
+            String textoFormateado = agruparMiles(valorSinAgrupadores);
+            change.setRange(0, change.getControlText().length());
+            change.setText(textoFormateado);
+            int cursorFormateado = posicionCursor(textoFormateado, caracteresAntesCursor);
+            change.setCaretPosition(cursorFormateado);
+            change.setAnchor(cursorFormateado);
+            return change;
+        }));
+    }
+
+    private double leerPrecio(TextField campo) {
+        return Double.parseDouble(campo.getText().trim().replace(".", "").replace(',', '.'));
+    }
+
+    private String agruparMiles(String valor) {
+        int separadorDecimal = valor.indexOf(',');
+        String entero = separadorDecimal < 0 ? valor : valor.substring(0, separadorDecimal);
+        String decimales = separadorDecimal < 0 ? "" : valor.substring(separadorDecimal);
+        return entero.replaceAll("\\B(?=(\\d{3})+(?!\\d))", ".") + decimales;
+    }
+
+    private int posicionCursor(String texto, int caracteresAntesCursor) {
+        if (caracteresAntesCursor <= 0) {
+            return 0;
+        }
+
+        int caracteresContados = 0;
+        for (int i = 0; i < texto.length(); i++) {
+            if (texto.charAt(i) != '.') {
+                caracteresContados++;
+                if (caracteresContados == caracteresAntesCursor) {
+                    return i + 1;
+                }
+            }
+        }
+        return texto.length();
     }
 
     private Button boton(String texto, String color) {

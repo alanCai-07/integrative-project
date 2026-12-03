@@ -320,7 +320,18 @@ INSERT INTO categoria (id_categoria, nombre, descripcion, activo) VALUES
 (5, 'Audio', 'Audífonos, parlantes y micrófonos', TRUE),
 (6, 'Redes', 'Routers, switches y adaptadores Wi-Fi', TRUE);
 
--- Usuarios de prueba (Contraseña para todos: TechZone2026* en hash BCrypt)
+-- Cuentas de prueba para desarrollo:
+-- Contraseña de todas las cuentas listadas: TechZone2026*
+-- Los hashes BCrypt correspondientes se insertan en las tablas empleado y cliente.
+-- No usar estas credenciales en producción; reemplazarlas o eliminarlas antes del despliegue.
+--
+-- Rol           Correo
+-- Administrador admin@techzone.co
+-- Comprador     osoto@techzone.co
+-- Vendedor      lbustamante@techzone.co
+-- Cajero        cmartinez@techzone.co
+-- Bodeguero     jgaviria@techzone.co   
+-- Cliente       laura@gmail.com
 INSERT INTO persona (id_persona, tipo, nombres, apellidos, documento, telefono, email, direccion, activo) VALUES
 (1, 'EMPLEADO', 'Admin', 'TechZone', '10000001', '3001112233', 'admin@techzone.co', 'Cali', TRUE),
 (2, 'EMPLEADO', 'Oscar', 'Soto', '10000002', '3001112234', 'osoto@techzone.co', 'Cali', TRUE),
