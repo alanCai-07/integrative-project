@@ -19,11 +19,15 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import java.util.Locale;
+
 /**
  * Vista del registro general de ventas (vista administrativa) en JavaFX.
  * Muestra todas las ventas, estadísticas y permite filtrar por rango de fechas.
  */
 public class RegistroVentasView {
+
+    private static final Locale LOCALE_COLOMBIA = Locale.forLanguageTag("es-CO");
 
     private final DocumentoServices documentoServices;
     private final ProductoServices productoServices;
@@ -103,7 +107,7 @@ public class RegistroVentasView {
         statsRow.setAlignment(Pos.CENTER_LEFT);
 
         lblTotalVentas = new Label("0");
-        lblTotalMonto = new Label("$0.00");
+        lblTotalMonto = new Label(formatearMoneda(0));
 
         statsRow.getChildren().addAll(
                 tarjeta("Total de Ventas", lblTotalVentas, "#00C8FF"),
@@ -147,7 +151,7 @@ public class RegistroVentasView {
             @Override
             protected void updateItem(Double v, boolean empty) {
                 super.updateItem(v, empty);
-                setText(empty || v == null ? null : String.format("$%.2f", v));
+                setText(empty || v == null ? null : formatearMoneda(v));
             }
         });
 
@@ -252,10 +256,10 @@ public class RegistroVentasView {
                 monto += v.getTotal();
             }
             lblTotalVentas.setText(String.valueOf(lista.size()));
-            lblTotalMonto.setText(String.format("$%.2f", monto));
+            lblTotalMonto.setText(formatearMoneda(monto));
         } catch (Exception ex) {
             lblTotalVentas.setText("0");
-            lblTotalMonto.setText("$0.00");
+            lblTotalMonto.setText(formatearMoneda(0));
         }
     }
 
@@ -283,11 +287,15 @@ public class RegistroVentasView {
             }
 
             lblTotalVentas.setText(String.valueOf(lista.size()));
-            lblTotalMonto.setText(String.format("$%.2f", monto));
+            lblTotalMonto.setText(formatearMoneda(monto));
         } catch (Exception ex) {
             new Alert(Alert.AlertType.INFORMATION,
                     "Filtro no disponible aún.", ButtonType.OK).showAndWait();
         }
+    }
+
+    private static String formatearMoneda(double monto) {
+        return String.format(LOCALE_COLOMBIA, "$%,.2f", monto);
     }
 
     private String obtenerImagenVenta(Proyecto.Model.Venta venta) {

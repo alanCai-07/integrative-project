@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -47,6 +48,7 @@ public class ProductoFormView {
     private final boolean editando;
     private final Integer idProducto;
     private boolean guardadoExitoso = false;
+    private int stockOriginal;
 
     private Stage dialogStage;
 
@@ -147,7 +149,7 @@ public class ProductoFormView {
 
         // Stock
         txtStock = campoTexto();
-        grid.add(etiqueta("Stock Inicial:"), 0, fila);
+        grid.add(etiqueta(editando ? "Stock Actual:" : "Stock Inicial:"), 0, fila);
         grid.add(txtStock, 1, fila++);
 
         txtImagen = campoTexto();
@@ -201,6 +203,7 @@ public class ProductoFormView {
         txtPrecioCompra.setText(String.format(Locale.ROOT, "%.2f", p.getPrecioCompra()).replace('.', ','));
         txtPrecioVenta.setText(String.format(Locale.ROOT, "%.2f", p.getPrecioVenta()).replace('.', ','));
         txtStock.setText(String.valueOf(p.getCantidad()));
+        stockOriginal = p.getCantidad();
         txtImagen.setText(p.getImagenUrl());
 
         if (p.getCategoria() != null) {
@@ -223,10 +226,27 @@ public class ProductoFormView {
         double precioVenta = leerPrecio(txtPrecioVenta);
         int stock = Integer.parseInt(txtStock.getText().trim());
 
+        String motivoAjuste = null;
+        if (editando && stock != stockOriginal) {
+            TextInputDialog dialogoMotivo = new TextInputDialog();
+            dialogoMotivo.setTitle("Ajuste de inventario");
+            dialogoMotivo.setHeaderText("El stock cambiará de " + stockOriginal + " a " + stock + " unidades.");
+            dialogoMotivo.setContentText("Motivo del ajuste:");
+            Optional<String> resultado = dialogoMotivo.showAndWait();
+            if (resultado.isEmpty()) {
+                return;
+            }
+            motivoAjuste = resultado.get().trim();
+            if (motivoAjuste.isEmpty()) {
+                error("El motivo del ajuste de stock es obligatorio");
+                return;
+            }
+        }
+
         boolean ok = editando
                 ? productoServices.actualizarProducto(idProducto, categoria.getId(), nombre, descripcion,
                         precioCompra, precioVenta, stock,
-                        txtImagen.getText())
+                        txtImagen.getText(), motivoAjuste)
                 : productoServices.crearProducto(categoria.getId(), nombre, descripcion, precioCompra, precioVenta,
                         stock, txtImagen.getText());
 

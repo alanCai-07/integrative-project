@@ -1,6 +1,7 @@
 package Proyecto.View.Admin;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import Proyecto.Model.Cliente;
@@ -43,6 +44,8 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 
 public class AdminDashboardView {
+
+    private static final Locale LOCALE_COLOMBIA = Locale.forLanguageTag("es-CO");
 
     private final Cliente adminCliente;
     private final ProductoServices   productoServices;
@@ -170,7 +173,7 @@ public class AdminDashboardView {
                         String.valueOf(v.getId()),
                         v.getCliente().getNombre() + " " + v.getCliente().getApellido(),
                         v.getFecha().toString(),
-                        String.format("$%.2f", v.getTotal()),
+                        formatearMoneda(v.getTotal()),
                         v.getEstado()
                 });
             }
@@ -784,6 +787,10 @@ public class AdminDashboardView {
         col.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().length > idx ? d.getValue()[idx] : ""));
         return col;
+    }
+
+    private static String formatearMoneda(double monto) {
+        return String.format(LOCALE_COLOMBIA, "$%,.2f", monto);
     }
 
     private TextField campo(String prompt) {

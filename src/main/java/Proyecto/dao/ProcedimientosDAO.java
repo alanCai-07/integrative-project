@@ -1,5 +1,6 @@
 package Proyecto.dao;
 
+import Proyecto.Model.Producto;
 import Proyecto.util.conexionBD;
 
 import java.sql.Connection;
@@ -168,6 +169,66 @@ public class ProcedimientosDAO {
             resultado.put("mensaje", "Error de conexión en ajuste de inventario: " + e.getMessage());
         }
         return resultado;
+    }
+
+    public boolean actualizarProductoYStock(Producto producto, int stockObjetivo, String observacion) {
+        try (Connection conexion = conexionBD.obtenerConexion()) {
+            conexion.setAutoCommit(false);
+            try {
+                ProductoInfo info = obtenerProductoBloqueado(conexion, producto.getIdProducto());
+                int diferencia = stockObjetivo - info.stock;
+                if (diferencia != 0 && (observacion == null || observacion.trim().isEmpty())) {
+                    throw new IllegalArgumentException("El motivo del ajuste de stock es obligatorio.");
+                }
+
+                String sqlProducto = "UPDATE producto SET id_categoria = ?, nombre = ?, descripcion = ?, "
+                        + "precio_compra = ?, precio_venta = ?, imagen_url = ? WHERE id_producto = ?";
+                try (PreparedStatement ps = conexion.prepareStatement(sqlProducto)) {
+                    ps.setInt(1, producto.getCategoria().getId());
+                    ps.setString(2, producto.getNombre().trim());
+                    ps.setString(3, producto.getDescripcion());
+                    ps.setDouble(4, producto.getPrecioCompra());
+                    ps.setDouble(5, producto.getPrecioVenta());
+                    ps.setString(6, producto.getImagenUrl());
+                    ps.setInt(7, producto.getIdProducto());
+                    if (ps.executeUpdate() == 0) {
+                        throw new SQLException("No se pudo actualizar el producto.");
+                    }
+                }
+
+                if (diferencia != 0) {
+                    int tipoDocumento = diferencia > 0 ? 5 : 6;
+                    int cantidad = Math.abs(diferencia);
+                    String motivo = "Ajuste desde edición del producto: " + observacion.trim();
+                    int idDocumento = insertarDocumento(conexion, tipoDocumento, 0, 0, 0, null, motivo);
+
+                    String sqlMovimiento = "INSERT INTO movimiento_inventario "
+                            + "(id_documento, id_producto, id_empleado, cantidad, costo_unitario, precio_unitario) "
+                            + "VALUES (?, ?, NULL, ?, ?, 0)";
+                    try (PreparedStatement ps = conexion.prepareStatement(sqlMovimiento)) {
+                        ps.setInt(1, idDocumento);
+                        ps.setInt(2, producto.getIdProducto());
+                        ps.setInt(3, cantidad);
+                        ps.setDouble(4, info.precioCompra);
+                        ps.executeUpdate();
+                    }
+
+                    actualizarTotales(conexion, idDocumento, 0.0, 0.0, 0.0, 0.0);
+                }
+
+                conexion.commit();
+                return true;
+            } catch (Exception e) {
+                rollback(conexion);
+                System.err.println("Error al actualizar producto y stock: " + e.getMessage());
+                return false;
+            } finally {
+                conexion.setAutoCommit(true);
+            }
+        } catch (SQLException | IllegalStateException e) {
+            System.err.println("Error de conexión al actualizar producto y stock: " + e.getMessage());
+            return false;
+        }
     }
 
     public List<Map<String, Object>> consultarStock(boolean soloAlertas) {

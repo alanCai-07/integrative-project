@@ -5,6 +5,7 @@ import Proyecto.Model.Categoria;
 import Proyecto.Model.Producto;
 import Proyecto.dao.ProductoDAO;
 import Proyecto.dao.CategoriaDAO;
+import Proyecto.dao.ProcedimientosDAO;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,10 +13,12 @@ public class ProductoServices {
 
     private ProductoDAO productoDAO;
     private CategoriaDAO categoriaDAO;
+    private ProcedimientosDAO procedimientosDAO;
 
     public ProductoServices() {
         this.productoDAO = new ProductoDAO();
         this.categoriaDAO = new CategoriaDAO();
+        this.procedimientosDAO = new ProcedimientosDAO();
     }
 
     // Crear producto con validaciones
@@ -85,18 +88,27 @@ public class ProductoServices {
     // Actualizar producto
     public boolean actualizarProducto(int idProducto, String nombre, String descripcion,
                                       double precioCompra, double precioVenta, int cantidad) {
-        return actualizarProducto(idProducto, nombre, descripcion, precioCompra, precioVenta, cantidad, null);
+        return actualizarProducto(idProducto, 0, nombre, descripcion, precioCompra, precioVenta, cantidad,
+                null, "Cambio de stock desde edición del producto");
     }
 
     public boolean actualizarProducto(int idProducto, String nombre, String descripcion,
                                       double precioCompra, double precioVenta, int cantidad,
                                       String imagenUrl) {
-        return actualizarProducto(idProducto, 0, nombre, descripcion, precioCompra, precioVenta, cantidad, imagenUrl);
+        return actualizarProducto(idProducto, 0, nombre, descripcion, precioCompra, precioVenta, cantidad,
+                imagenUrl, "Cambio de stock desde edición del producto");
     }
 
     public boolean actualizarProducto(int idProducto, int idCategoria, String nombre, String descripcion,
                                       double precioCompra, double precioVenta, int cantidad,
                                       String imagenUrl) {
+        return actualizarProducto(idProducto, idCategoria, nombre, descripcion, precioCompra, precioVenta,
+                cantidad, imagenUrl, "Cambio de stock desde edición del producto");
+    }
+
+    public boolean actualizarProducto(int idProducto, int idCategoria, String nombre, String descripcion,
+                                      double precioCompra, double precioVenta, int cantidad,
+                                      String imagenUrl, String motivoAjuste) {
 
         Producto producto = productoDAO.obtenerProductoporId(idProducto);
         if (producto == null) {
@@ -126,7 +138,7 @@ public class ProductoServices {
             producto.setImagenUrl(imagenUrl);
         }
 
-        return productoDAO.actualizarProducto(producto);
+        return procedimientosDAO.actualizarProductoYStock(producto, cantidad, motivoAjuste);
     }
 
     // Eliminar producto

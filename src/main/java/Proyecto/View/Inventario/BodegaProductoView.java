@@ -3,6 +3,7 @@ package Proyecto.View.Inventario;
 import Proyecto.Model.Categoria;
 import Proyecto.Model.Producto;
 import Proyecto.services.CategoriaServices;
+import Proyecto.services.InventarioServices;
 import Proyecto.services.ProductoServices;
 import Proyecto.View.Producto.ProductoFormView;
 import Proyecto.util.ProductoImageHelper;
@@ -20,9 +21,11 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.stage.Modality;
 import javafx.stage.Window;
 
 import java.util.List;
+import java.util.Map;
 
 public class BodegaProductoView {
 
@@ -34,6 +37,7 @@ public class BodegaProductoView {
 
     private final ProductoServices productoServices;
     private final CategoriaServices categoriaServices;
+    private final InventarioServices inventarioServices;
 
     private final ObservableList<FilaProducto> productos = FXCollections.observableArrayList();
 
@@ -44,6 +48,7 @@ public class BodegaProductoView {
     public BodegaProductoView() {
         this.productoServices = new ProductoServices();
         this.categoriaServices = new CategoriaServices();
+        this.inventarioServices = new InventarioServices();
         construir();
         cargarProductos();
     }
@@ -77,6 +82,7 @@ public class BodegaProductoView {
         Button btnBuscar = boton("Buscar", COLOR_CYAN);
         Button btnActualizar = boton("Actualizar", COLOR_AZUL);
         Button btnEditar = boton("Editar", COLOR_AZUL);
+        Button btnAgregarStock = boton("Agregar stock", COLOR_CYAN);
         Button btnNuevo = boton("Nuevo producto", COLOR_VERDE);
         Button btnInhabilitar = boton("Inhabilitar", COLOR_ROJO);
         Button btnHabilitar = boton("Habilitar", COLOR_NARANJA);
@@ -84,6 +90,7 @@ public class BodegaProductoView {
         btnBuscar.setOnAction(e -> buscarProductos());
         btnActualizar.setOnAction(e -> cargarProductos());
         btnEditar.setOnAction(e -> editarProducto());
+        btnAgregarStock.setOnAction(e -> agregarStock());
         btnNuevo.setOnAction(e -> abrirFormularioNuevo());
         btnInhabilitar.setOnAction(e -> cambiarEstado(false));
         btnHabilitar.setOnAction(e -> cambiarEstado(true));
@@ -96,7 +103,7 @@ public class BodegaProductoView {
                 separadorVertical(),
                 btnActualizar,
                 separadorVertical(),
-                btnEditar, btnNuevo, btnInhabilitar, btnHabilitar);
+                btnEditar, btnAgregarStock, btnNuevo, btnInhabilitar, btnHabilitar);
         barraBusqueda.setAlignment(Pos.CENTER_LEFT);
 
         // -- Tabla de productos -----------------------------------------------
@@ -270,6 +277,83 @@ public class BodegaProductoView {
         if (formulario.isGuardadoExitoso()) {
             cargarProductos();
         }
+    }
+
+    private void agregarStock() {
+        FilaProducto seleccionado = tablaProductos.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            mostrarInfo("Selecciona un producto para agregar stock.");
+            return;
+        }
+
+        Dialog<Void> dialogo = new Dialog<>();
+        dialogo.setTitle("Agregar stock");
+        dialogo.setHeaderText("Producto: " + seleccionado.getNombre()
+                + "\nStock actual: " + seleccionado.getStock());
+        dialogo.setResizable(false);
+        dialogo.initModality(Modality.WINDOW_MODAL);
+        Window owner = root.getScene() == null ? null : root.getScene().getWindow();
+        if (owner != null) {
+            dialogo.initOwner(owner);
+        }
+
+        TextField txtCantidad = campo("Cantidad que deseas agregar");
+        TextArea txtMotivo = new TextArea();
+        txtMotivo.setPromptText("Motivo de la reposición (obligatorio)");
+        txtMotivo.setPrefRowCount(3);
+        txtMotivo.setWrapText(true);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(12);
+        grid.setVgap(12);
+        grid.setPadding(new Insets(10));
+        grid.add(new Label("Cantidad:"), 0, 0);
+        grid.add(txtCantidad, 1, 0);
+        grid.add(new Label("Motivo:"), 0, 1);
+        grid.add(txtMotivo, 1, 1);
+
+        ButtonType btnConfirmar = new ButtonType("Agregar", ButtonBar.ButtonData.OK_DONE);
+        dialogo.getDialogPane().getButtonTypes().addAll(btnConfirmar, ButtonType.CANCEL);
+        dialogo.getDialogPane().setContent(grid);
+
+        Button botonAgregar = (Button) dialogo.getDialogPane().lookupButton(btnConfirmar);
+        botonAgregar.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            int cantidad;
+            try {
+                cantidad = Integer.parseInt(txtCantidad.getText().trim());
+                if (cantidad <= 0) {
+                    throw new NumberFormatException();
+                }
+            } catch (NumberFormatException e) {
+                mostrarError("Ingresa una cantidad entera mayor que cero.");
+                event.consume();
+                return;
+            }
+
+            String motivo = txtMotivo.getText().trim();
+            if (motivo.isEmpty()) {
+                mostrarError("El motivo de la reposición es obligatorio.");
+                event.consume();
+                return;
+            }
+
+            Map<String, Object> resultado = inventarioServices.ajustarInventario(
+                    5, 0, seleccionado.getId(), cantidad, "Reposición de stock: " + motivo);
+            int idDocumento = ((Number) resultado.getOrDefault("idDocumento", -1)).intValue();
+            if (idDocumento <= 0) {
+                mostrarError(String.valueOf(resultado.getOrDefault(
+                        "mensaje", "No se pudo agregar stock al producto.")));
+                event.consume();
+                return;
+            }
+
+            dialogo.close();
+            cargarProductos();
+            mostrarInfo("Se agregaron " + cantidad + " unidades a \"" + seleccionado.getNombre()
+                    + "\".\nDocumento generado: #" + idDocumento);
+        });
+
+        dialogo.showAndWait();
     }
 
     private void cambiarEstado(boolean activar) {
